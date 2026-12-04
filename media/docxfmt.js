@@ -271,7 +271,7 @@
     return s.join(";");
   }
 
-  function apply(html, fmt) { return structure(applyTables(applyImages(html, fmt), fmt)); }
+  function apply(html, fmt, opts) { return structure(applyTables(applyImages(html, fmt), fmt), opts); }
   function applyTables(html, fmt) {
     if (!fmt || !fmt.tables || !fmt.tables.length) return html;
     const tpl = document.createElement("template");
@@ -393,7 +393,61 @@
       if (t && t.nodeType === 3) t.nodeValue = t.nodeValue.replace(/^\s*[—–-]\s*/, "");
     }
   }
-  function structure(html) {
+  // Word's own table of contents (a TOC field Word has updated: paragraphs that are only
+  // "#_Toc…" links to headings). The headings tocHeadings() made from list items lost their
+  // number — it is taken back from the entry ("1.\tApp Authentification\t4" → "1. App …").
+  // toToc: the entries (and a "TOC Heading" / "Contents" title just above) become one [TOC].
+  const TOC_TITLE = /^(table of )?contents?$|^зміст$|^содержание$|^оглавление$|^contenidos?$|^índice$|^sumário$|^inhalt(sverzeichnis)?$|^table des matières$|^sommaire$|^spis treści$|^indice$|^目次$|^目录$|^目錄$/i;
+  const NUM_PREFIX = /^((?:\d+\.)*\d+\.?|[A-Za-zА-Яа-яІіЇїЄєҐґ]\)|\(?[A-Za-zА-Яа-яІіЇїЄєҐґ]\)|[IVXLC]+\.)$/;
+  const prevNonBlank = (n) => { let x = n.previousElementSibling; while (x && x.nodeName === "P" && !x.textContent.trim() && !x.querySelector("img")) x = x.previousElementSibling; return x; };
+  function wordToc(root, bm, toToc) {
+    const headOf = (a) => { const id = (a.getAttribute("href") || "").slice(1); return /^_Toc/.test(id) && bm[id] ? bm[id].closest("h1,h2,h3,h4,h5,h6") : null; };
+    const entries = [];
+    root.querySelectorAll('p a[href^="#_Toc"]').forEach((a) => {
+      const h = headOf(a); if (!h) return;
+      const p = a.closest("p");
+      // an entry paragraph holds nothing but its link(s)
+      const own = Array.from(p.childNodes).every((c) => (c.nodeType === 3 ? !c.nodeValue.trim() : c.nodeName === "A" ? !!headOf(c) || !c.textContent.trim() : !c.textContent.trim()));
+      if (own && entries.indexOf(p) < 0) entries.push(p);
+      if (h.classList.contains("docxmd-wh") && !h.hasAttribute("data-docxmd-num")) {
+        const text = a.textContent.replace(/[\t ]+\d+\s*$/, "").replace(/\s+/g, " ").trim(), title = h.textContent.replace(/\s+/g, " ").trim();
+        const pre = title && text.length > title.length && text.slice(-title.length) === title ? text.slice(0, -title.length).trim() : "";
+        if (pre && NUM_PREFIX.test(pre)) { h.insertBefore(document.createTextNode(pre + " "), h.firstChild); h.setAttribute("data-docxmd-num", "1"); }
+      }
+    });
+    root.querySelectorAll("h1.docxmd-wh,h2.docxmd-wh,h3.docxmd-wh,h4.docxmd-wh,h5.docxmd-wh,h6.docxmd-wh").forEach((h) => {
+      h.classList.remove("docxmd-wh"); if (!h.classList.length) h.removeAttribute("class"); h.removeAttribute("data-docxmd-num");
+    });
+    root.querySelectorAll("p.docxmd-toc-title").forEach((p) => { p.classList.remove("docxmd-toc-title"); p.setAttribute("data-docxmd-toc-title", "1"); if (!p.classList.length) p.removeAttribute("class"); });
+    const tocP = (n) => n && n.nodeName === "P" && (entries.indexOf(n) >= 0 || n.classList.contains("docxmd-toc-entry"));
+    const blank = (n) => n && n.nodeName === "P" && !n.textContent.trim() && !n.querySelector("img");
+    if (toToc) {
+      // a block of TOC paragraphs ("toc 1…9" styles or "#_Toc" links; blank lines between them too) →
+      // one [TOC] when most of its links go to Markdown headings ([TOC] lists only those: a heading
+      // inside a table cell stays HTML, so such a TOC is kept as its list of links)
+      Array.from(root.querySelectorAll("p")).forEach((p) => {
+        if (!p.parentNode || !tocP(p) || tocP(prevNonBlank(p))) return;
+        const run = [p]; let n = p.nextElementSibling;
+        for (;;) {
+          let k = n; const gap = [];
+          while (blank(k)) { gap.push(k); k = k.nextElementSibling; }
+          if (!tocP(k)) break;
+          run.push(...gap, k); n = k.nextElementSibling;
+        }
+        const prev = prevNonBlank(p);
+        if (prev && prev.hasAttribute("data-docxmd-toc")) { run.forEach((x) => x.remove()); return; }   // DOCXMD's own TOC, already a marker
+        const links = [].concat(...run.map((x) => Array.from(x.querySelectorAll('a[href^="#_Toc"]'))));
+        const body = links.filter((a) => { const h = headOf(a); return h && !h.closest("table"); }).length;
+        if (!body || body * 2 < links.length) return;
+        if (prev && prev.nodeName === "P" && (prev.hasAttribute("data-docxmd-toc-title") || TOC_TITLE.test(prev.textContent.replace(/[:\s]+$/, "").trim()))) prev.remove();
+        const m = document.createElement("p"); m.setAttribute("data-docxmd-toc", "1"); m.textContent = "TOC";
+        p.replaceWith(m); run.slice(1).forEach((x) => x.remove());
+      });
+    }
+    root.querySelectorAll("p.docxmd-toc-entry").forEach((p) => { p.classList.remove("docxmd-toc-entry"); if (!p.classList.length) p.removeAttribute("class"); });
+    root.querySelectorAll("p[data-docxmd-toc-title]").forEach((p) => p.removeAttribute("data-docxmd-toc-title"));
+  }
+  function structure(html, opts) {
     if (typeof document === "undefined") return html;
     const tpl = document.createElement("template");
     tpl.innerHTML = html;
@@ -431,6 +485,7 @@
     // it; a TOC entry "7.\tTitle\t22" loses the tab and the page number
     const bm = {};
     root.querySelectorAll("a[id]").forEach((x) => { bm[x.id] = x; });
+    wordToc(root, bm, !(opts && opts.wordToc === false));
     root.querySelectorAll('a[href^="#"]').forEach((a) => {
       const id = a.getAttribute("href").slice(1);
       if (!id || /^(fig|tbl|sec)_|^docxmd_|^(footnote|endnote)-/.test(id)) return;
@@ -703,6 +758,48 @@
     };
     return res;
   }
+  // Headings that Word's own table of contents points at. A TOC built from outline levels
+  // (TOC \o) also lists paragraphs written in custom styles ("Заголовок 21", a Subtitle based on
+  // Heading 1 …) that mammoth does not know as headings: they came in as numbered list items, and
+  // the Outline and [TOC] stayed empty. Each paragraph a "#_Toc…" link targets — and every
+  // paragraph of a custom style used mostly for such targets — becomes a heading. Its level is the
+  // order in which the custom styles first appear (the first one is level 1). Body only; the
+  // mammoth document is changed in place, before the conversion.
+  const BUILTIN_HEAD = /^(heading [1-6]|title)$/i;
+  function tocHeadings(doc) {
+    const anchors = new Set(), bodyParas = [];
+    (function walk(n, inTable) {
+      if (!n) return;
+      if (n.type === "hyperlink" && n.anchor && /^_Toc/.test(n.anchor)) anchors.add(n.anchor);
+      if (n.type === "paragraph" && !inTable) bodyParas.push(n);
+      (n.children || []).forEach((c) => walk(c, inTable || n.type === "table"));
+    })(doc, false);
+    if (!anchors.size) return 0;
+    const marks = (p) => {
+      let hit = false;
+      (function walk(n) { if (hit || !n) return; if (n.type === "bookmarkStart" && anchors.has(n.name)) { hit = true; return; } (n.children || []).forEach(walk); })(p);
+      return hit;
+    };
+    const key = (p) => p.styleId || p.styleName || "";
+    const custom = (p) => !BUILTIN_HEAD.test(p.styleName || "");
+    const target = new Set(), total = new Map(), hits = new Map(), order = [];
+    bodyParas.forEach((p) => {
+      const k = key(p); total.set(k, (total.get(k) || 0) + 1);
+      if (!custom(p) || !marks(p)) return;
+      target.add(p); hits.set(k, (hits.get(k) || 0) + 1);
+      if (order.indexOf(k) < 0) order.push(k);
+    });
+    if (!target.size) return 0;
+    // a style that is mostly TOC targets is a heading style; "Normal" never is
+    const headStyle = (k, p) => k && !/^normal$/i.test(p.styleName || "") && hits.get(k) * 2 >= total.get(k);
+    let n = 0;
+    bodyParas.forEach((p) => {
+      const k = key(p), i = order.indexOf(k);
+      if (i < 0 || !custom(p) || !(target.has(p) || headStyle(k, p))) return;
+      p.styleName = "heading docxmd " + Math.min(6, i + 1); p.styleId = null; p.numbering = null; n++;
+    });
+    return n;
+  }
   // <span class="docxmd-fs-8"> → <span style="font-size:8pt">
   function inlineSizes(root) {
     root.querySelectorAll('span[class*="docxmd-fs-"]').forEach((sp) => {
@@ -837,7 +934,8 @@
   // The whole Word → Markdown import (PWA and VS Code webview):
   // mammoth + our transforms → HTML → table/picture/structure formatting → Turndown
   // → front matter (header / footer / page numbers / main font size).
-  async function toMarkdown(ab, fileBase) {
+  // o.wordToc === false keeps Word's table of contents as a list of links; otherwise it becomes [TOC]
+  async function toMarkdown(ab, fileBase, o) {
     const M = global.mammoth;
     if (!M || !global.TurndownService) throw new Error("import libraries failed to load");
     // citation fields (Zotero / Mendeley / Word sources) → markers in a rewritten document.xml (js/cite.js)
@@ -864,8 +962,14 @@
     try { fa = sizeAlignImport(docXml, baseSize(stylesXml), keep); } catch (e) { console.warn("DOCXFMT sizes", e); }
     // empty Word paragraphs are kept: in a table cell they give the row its height (a signature
     // block with a stamp over it); in the body Turndown drops them anyway
-    const opts = { styleMap: styleMap.concat(fa.styleMap), ignoreEmptyParagraphs: false };
-    if (fa.transformDocument) opts.transformDocument = fa.transformDocument;
+    const headMap = [1, 2, 3, 4, 5, 6].map((i) => "p[style-name='heading docxmd " + i + "'] => h" + i + ".docxmd-wh:fresh")
+      .concat(["p[style-name='TOC Heading'] => p.docxmd-toc-title:fresh"],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => "p[style-name='toc " + i + "'] => p.docxmd-toc-entry:fresh"));
+    const opts = { styleMap: headMap.concat(styleMap, fa.styleMap), ignoreEmptyParagraphs: false };
+    opts.transformDocument = (doc) => {
+      try { tocHeadings(doc); } catch (e) { console.warn("DOCXFMT TOC headings", e); }
+      return fa.transformDocument ? fa.transformDocument(doc) : doc;
+    };
     // EMF / WMF pictures → SVG in the browser (js/docxdraw.js + js/vendor/emfjs)
     if (global.DOCXMDDraw && global.DOCXMDDraw.mammothImages && M.images && M.images.imgElement) opts.convertImage = global.DOCXMDDraw.mammothImages(M);
     const result = await M.convertToHtml({ arrayBuffer: ab }, opts);
@@ -879,7 +983,7 @@
     formatRules(td);
     tableRule(td);
     // mammoth ignores table colours / alignment / widths: read them from the XML ourselves
-    let html = apply(result.value || "", await extract(ab));
+    let html = apply(result.value || "", await extract(ab), { wordToc: !(o && o.wordToc === false) });
     if (global.DOCXMDDraw) html = global.DOCXMDDraw.finishHtml(html, drawn ? drawn.shapes : null);
     // pictures that carry a Mermaid diagram (alt text "mermaid:…", written by DOCXMD) → the diagram source
     const MMD = global.DOCXMDMermaid, mmd = MMD ? MMD.importHtml(html) : null;
