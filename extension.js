@@ -561,6 +561,7 @@ class DocxmdEditorProvider {
       <option value="dark" data-i18n="theme.dark">Dark</option>
       <option value="white" data-i18n="theme.white">White</option>
       <option value="blue" data-i18n="theme.blue">Dark Blue</option>
+      <option value="system" data-i18n="theme.system">System</option>
       <option value="green" data-i18n="theme.green">Dark Green</option>
     </select>
     <button class="btn" id="exportBtn" data-tt="action.exportDocx">DOCX</button>

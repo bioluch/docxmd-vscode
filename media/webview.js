@@ -1239,15 +1239,20 @@
     if (m !== "source") scheduleRender();
     save();
   }
+  // "system" follows VS Code's own light / dark setting (the webview's prefers-color-scheme): White or Graphite
+  const sysLight = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+  const effTheme = (th) => th === "system" ? (sysLight && sysLight.matches ? "white" : "graphite") : th;
   function setTheme(th) {
-    document.documentElement.setAttribute("data-theme", th);
-    const light = th === "white";
+    const eff = effTheme(th);
+    document.documentElement.setAttribute("data-theme", eff);
+    const light = eff === "white";
     $("#hljsLight").disabled = !light; $("#hljsDark").disabled = light;
     themeSel.value = th; save();
   }
   function save() { try { vscode.setState({ mode: modeSel.value, theme: themeSel.value, outline: !outline.classList.contains("hidden") }); } catch (e) {} }
   modeSel.addEventListener("change", () => setMode(modeSel.value));
   themeSel.addEventListener("change", () => setTheme(themeSel.value));
+  if (sysLight) { const onSys = () => { if (themeSel.value === "system") setTheme("system"); }; if (sysLight.addEventListener) sysLight.addEventListener("change", onSys); else if (sysLight.addListener) sysLight.addListener(onSys); }
 
   /* ---------- export ---------- */
   function abToB64(buf) {

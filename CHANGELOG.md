@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.8
+
+- **New theme: System** — follows VS Code's own light / dark setting: White in a light VS Code theme, Graphite in a dark one, and changes with it. Shared with the DOCXMD web app 3.1.37.
+- Interface texts updated in all 7 languages.
+
 ## 0.7.7
 
 - **New theme: Graphite** (dark grey with a blue accent), shared with the DOCXMD web app 3.1.35. It is the default theme for new installs; a theme you already chose is kept. Five themes now: Graphite, Dark, White, Dark Blue, Dark Green.
