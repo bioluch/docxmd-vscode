@@ -111,6 +111,8 @@
     let fitFrame = 0, fitW = 0;
     new ResizeObserver(() => { const w = preview.clientWidth; if (!w || w === fitW) return; fitW = w; cancelAnimationFrame(fitFrame); fitFrame = requestAnimationFrame(() => fitTables()); }).observe(preview);
   }
+  // a picture that arrives after the first fit can widen its table: fit again (load does not bubble — capture it)
+  { let imgFrame = 0; preview.addEventListener("load", (e) => { if (e.target && e.target.tagName === "IMG") { cancelAnimationFrame(imgFrame); imgFrame = requestAnimationFrame(() => fitTables()); } }, true); }
   function enhanceTables(root) {
     $$("table", root).forEach((tb) => {
       const merged = $$("th,td", tb).some((c) => c.colSpan > 1 || c.rowSpan > 1);

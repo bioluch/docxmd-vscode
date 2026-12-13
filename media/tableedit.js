@@ -227,14 +227,19 @@
     }
 
     /* ---------- dragging ---------- */
+    // A table scaled to fit the preview (wrapper class "fit", CSS zoom --tz) reports its geometry in screen pixels,
+    // but widths and heights are saved in CSS pixels: every measured length is divided by the scale (zf)
+    const zoomOf = (t) => { const w = t.parentElement; return w && w.classList.contains("fit") ? (parseFloat(w.style.getPropertyValue("--tz")) || 1) : 1; };
     function startDrag(e, h) {
       if (!tbl || e.button !== 0) return;
+      const zf = zoomOf(tbl);
+      if (zf !== 1 && h.edge) return;                        // the table's overall width on a scaled table: not editable (its % is of the unscaled wrapper)
       e.preventDefault();
       const id = ident(tbl), r = tbl.getBoundingClientRect();
       const wrapW = (tbl.parentElement.getBoundingClientRect().width) || r.width;
       const geo = colGeometry(tbl);
-      drag = { h, id, x0: e.clientX, y0: e.clientY, r, wrapW, geo, widths: geo ? geo.xs.map((x, j) => x - geo.lefts[j]) : null,
-        rowH: h.tr ? h.tr.getBoundingClientRect().height : 0 };
+      drag = { h, id, x0: e.clientX, y0: e.clientY, r, wrapW, geo, zf, widths: geo ? geo.xs.map((x, j) => (x - geo.lefts[j]) / zf) : null,
+        rowH: h.tr ? h.tr.getBoundingClientRect().height / zf : 0 };
       h.el.classList.add("drag");
       try { h.el.setPointerCapture(e.pointerId); } catch (x) {}
       const move = (ev) => onDrag(ev);
@@ -250,7 +255,7 @@
     }
     function onDrag(e) {
       const d = drag; if (!d) return;
-      const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+      const dx = (e.clientX - d.x0) / d.zf, dy = (e.clientY - d.y0) / d.zf;
       let label = "";
       if (d.h.kind === "row") {
         const hgt = Math.max(16, Math.round(d.rowH + dy));

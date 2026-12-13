@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.9
+
+Fixes for the wide-table scaling of 0.7.6 (found by a CodeRabbit review), shared with the DOCXMD web app 3.1.38:
+
+- **Dragging row heights and column borders in a scaled table** now measures in the table's own units: the live preview no longer jumps and a saved row height is the one you dragged. The overall-width handle is off on a scaled table.
+- **A picture that loads late** re-fits the table to the preview.
+
 ## 0.7.8
 
 - **New theme: System** — follows VS Code's own light / dark setting: White in a light VS Code theme, Graphite in a dark one, and changes with it. Shared with the DOCXMD web app 3.1.37.
