@@ -93,6 +93,24 @@
   if (window.marked && window.MD2DOCX && MD2DOCX.markedConfig) marked.use(MD2DOCX.markedConfig());
 
   // Tables: right-align all-numeric columns without explicit alignment (same rule as DOCX)
+  // A table wider than the preview (a Word page laid out at its real width) is scaled down as a whole with CSS
+  // zoom (shared with DOCXMD 3.1.30); below FIT_MIN it stays at that scale and scrolls sideways. The scale lives
+  // on the wrapper (class + --tz), never in the table's own style, so edits and exports never carry it.
+  const FIT_MIN = 0.5;
+  function fitTables(root) {
+    const wraps = $$(".tbl-wrap", root || preview).filter((w) => w.firstElementChild && w.firstElementChild.tagName === "TABLE");
+    wraps.forEach((w) => { w.classList.remove("fit", "scroll"); w.style.setProperty("--tz", "1"); });
+    const need = wraps.map((w) => [w.clientWidth, w.firstElementChild.offsetWidth]);
+    wraps.forEach((w, i) => {
+      const [avail, width] = need[i];
+      if (avail > 0 && width > avail + 1) { w.classList.add("fit"); w.style.setProperty("--tz", String(Math.max(FIT_MIN, Math.floor(avail / width * 1000) / 1000))); }
+    });
+    wraps.forEach((w) => w.classList.toggle("scroll", w.scrollWidth > w.clientWidth + 1));
+  }
+  if (window.ResizeObserver) {
+    let fitFrame = 0, fitW = 0;
+    new ResizeObserver(() => { const w = preview.clientWidth; if (!w || w === fitW) return; fitW = w; cancelAnimationFrame(fitFrame); fitFrame = requestAnimationFrame(() => fitTables()); }).observe(preview);
+  }
   function enhanceTables(root) {
     $$("table", root).forEach((tb) => {
       const merged = $$("th,td", tb).some((c) => c.colSpan > 1 || c.rowSpan > 1);
@@ -111,7 +129,7 @@
         const w = document.createElement("div"); w.className = "tbl-wrap"; tb.parentNode.insertBefore(w, tb); w.appendChild(tb);
       }
     });
-    requestAnimationFrame(() => $$(".tbl-wrap", root).forEach((w) => w.classList.toggle("scroll", w.scrollWidth > w.clientWidth + 1)));
+    requestAnimationFrame(() => fitTables(root));
   }
 
   /* ---------- editing in the preview (shared with the PWA: previewedit.js) ---------- */
