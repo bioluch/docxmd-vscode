@@ -1305,7 +1305,7 @@
 
   /* ---------- init ---------- */
   const st = (function () { try { return vscode.getState() || {}; } catch (e) { return {}; } })();
-  setTheme(st.theme || "dark");
+  setTheme(st.theme || "graphite");
   setMode(st.mode || "split");
   toggleOutline(!!st.outline);
   render();

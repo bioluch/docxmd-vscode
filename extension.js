@@ -557,6 +557,7 @@ class DocxmdEditorProvider {
       <option value="preview" data-i18n="view.preview">Preview</option>
     </select>
     <select id="theme" class="sel" data-tt="menu.theme">
+      <option value="graphite" data-i18n="theme.graphite">Graphite</option>
       <option value="dark" data-i18n="theme.dark">Dark</option>
       <option value="white" data-i18n="theme.white">White</option>
       <option value="blue" data-i18n="theme.blue">Dark Blue</option>

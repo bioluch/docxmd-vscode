@@ -56,6 +56,18 @@
   --sel: rgba(40, 167, 69, 0.3);
   --hljs: "hljs-github-dark";
 }
+[data-theme="graphite"] {
+  --bg-base: #2f3338;   --bg-card: #3b4046;
+  --text-main: #eceff1; --text-muted: #b2b9c0;
+  --accent: #1a7fe8;    --accent-contrast: #ffffff;
+  --shadow-light: rgba(255, 255, 255, 0.07);
+  --shadow-dark: rgba(0, 0, 0, 0.5);
+  --border-subtle: rgba(255, 255, 255, 0.10);
+  --danger: #ff6b6b; --success: #4cd68a; --warning: #f5a623;
+  --code-bg: #25292d; --code-text: #e6e9ec;
+  --sel: rgba(26, 127, 232, 0.35);
+  --hljs: "hljs-github-dark";
+}
 [data-theme="white"] {
   --bg-base: #e0e5ec;   --bg-card: #e0e5ec;
   --text-main: #2d3436; --text-muted: #636e72;

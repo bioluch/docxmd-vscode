@@ -13,7 +13,7 @@ Write Markdown in VS Code with a live preview and get a real Word document: nati
 - **Citations and bibliography, Pandoc-style.** Write `[@key]`, `[@key, p. 12]`, `@key` or `[-@key]`, and put `[BIB]` (or `::: {#refs}`) where the reference list goes. Sources come from a ```` ```bibtex ```` block or from `bibliography: refs.bib` (BibTeX, RIS or CSL-JSON next to the file). Styles: `csl: apa | ieee | dstu-8302 | vancouver | harvard | chicago | mla`, or your own `.csl` file. Optionally, the Word export keeps live **Zotero** fields (setting `docxmd.zoteroFields`).
 - **Mermaid diagrams.** ```` ```mermaid ```` blocks (flowchart, sequence, class, state, ER, Gantt, pie, mind map, timeline) render in the preview and export to Word as numbered, captioned vector pictures. Importing the Word file gives you the Mermaid code back.
 - **Word → Markdown.** Import `.docx` with table colours, merged cells, pictures, footnotes, numbering and citations (Zotero, Mendeley, Word) kept.
-- **A comfortable editor.** Split / Source / Preview modes, editing in the preview (as in Typora), an outline panel, find & replace with regular expressions, a formatting toolbar, 4 themes and 4 interface languages.
+- **A comfortable editor.** Split / Source / Preview modes, editing in the preview (as in Typora), an outline panel, find & replace with regular expressions, a formatting toolbar, 5 themes and 4 interface languages.
 - **Private and offline.** The renderer, KaTeX, citeproc and Mermaid are bundled with the extension. Only translation (DeepL, with your own key) uses the network.
 
 ## Who it is for
@@ -63,7 +63,7 @@ The extension's editor uses the same interface, themes and converter as the [DOC
 | ![Footnotes, numbered figures and tables, table of contents](https://docxmd.pp.ua/help/img/structure_en.png) | ![Styling Markdown with HTML](https://docxmd.pp.ua/help/img/styling_en.png) |
 | **Footnotes, numbered figures & tables, cross-references, table of contents** | **HTML styling** — the source on the left, the result on the right |
 | ![Translation dialog](https://docxmd.pp.ua/help/img/translate_en.png) | ![Themes and languages](https://docxmd.pp.ua/help/img/themes_en.png) |
-| **Translate** into English · Українська · Español · 中文 | **4 themes · 4 interface languages** |
+| **Translate** into English · Українська · Español · 中文 | **5 themes · 7 interface languages** |
 
 
 ## All features
@@ -97,7 +97,7 @@ The extension's editor uses the same interface, themes and converter as the [DOC
 - **Translate documents** into the interface languages (English · Українська · Español · 中文) with DeepL.
 - **Spell-checking** (toolbar **A✓**) — misspelled words in the preview get a red wavy underline; click one for suggestions (the pick replaces the word in the Markdown, one `Ctrl+Z` undoes it) or **Add to my dictionary**. Hunspell runs on your computer; Ukrainian, Russian, English (US and British), Spanish, Portuguese, German, French, Polish and Italian. The document language comes from front matter `lang:` or is detected; Cyrillic and Latin quotations are checked in their own alphabet. Code, formulas, abbreviations and the front matter are skipped.
 - **Help** button — opens the full illustrated guide in your browser.
-- 4 themes for the editor and preview.
+- 5 themes for the editor and preview.
 - Split / Source / Preview modes.
 - Export to Word (`.docx`) — use the `DOCXMD: Export to Word (.docx)` command or the DOCX button.
 - Import Word (`.docx`) — use the `DOCXMD: Import Word (.docx) to Markdown` command or the Explorer context menu on a `.docx` file.
